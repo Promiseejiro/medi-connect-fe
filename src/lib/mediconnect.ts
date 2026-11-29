@@ -235,6 +235,8 @@ export interface AuthResult {
   role: Role;
   userId: string;
   email: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 export interface Doctor {
@@ -285,6 +287,8 @@ export interface Appointment {
   serviceNameSnapshot: string;
   paymentRequired: boolean;
   paymentStatus?: string;
+  meetingUrl?: string;
+  consultationType?: 'VIDEO' | 'PHONE' | 'IN_PERSON';
   doctor?: Doctor;
   patient?: any;
   service?: DoctorService;
@@ -319,27 +323,16 @@ export const authApi = {
       role: user.role as Role,
       userId: idOf(user),
       email: user.email ?? email,
+      firstName: user.firstName,
+      lastName: user.lastName,
     } as AuthResult;
   },
 
-  register: async (payload: AnyRecord) => {
-    const response = unwrap<AnyRecord>(
-      (
-        await api.post('/auth/register', payload)
-      ).data,
-    );
-
-    const user = response.user ?? {};
-
-    return {
-      accessToken: response.accessToken,
-      tokenType: response.tokenType ?? 'Bearer',
-      expiresIn: response.expiresIn,
-      role: user.role as Role,
-      userId: idOf(user),
-      email: user.email ?? payload.email,
-    } as AuthResult;
-  },
+  register: async (payload: AnyRecord) => unwrap<AnyRecord>((await api.post('/auth/register', payload)).data),
+  verifyEmail: async (token: string) => (await api.post('/auth/verify-email', { token })).data,
+  resendVerification: async (email: string) => (await api.post('/auth/resend-verification', { email })).data,
+  forgotPassword: async (email: string) => (await api.post('/auth/forgot-password', { email })).data,
+  resetPassword: async (token: string, password: string) => (await api.post('/auth/reset-password', { token, password })).data,
 };
 
 // --------------------------------------------------
@@ -723,6 +716,8 @@ export function saveSession(auth: AuthResult) {
     'mediconnect_user_id',
     String(auth.userId),
   );
+  if (auth.firstName) localStorage.setItem('mediconnect_first_name', auth.firstName);
+  if (auth.lastName) localStorage.setItem('mediconnect_last_name', auth.lastName);
 }
 
 export function clearSession() {
@@ -730,6 +725,8 @@ export function clearSession() {
   localStorage.removeItem('mediconnect_role');
   localStorage.removeItem('mediconnect_email');
   localStorage.removeItem('mediconnect_user_id');
+  localStorage.removeItem('mediconnect_first_name');
+  localStorage.removeItem('mediconnect_last_name');
 }
 
 export function getRole(): Role | null {

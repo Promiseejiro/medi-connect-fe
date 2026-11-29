@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { apiError, authApi } from "@/lib/mediconnect";
+import AppAddressAutocomplete, { type AddressData } from '@/components/mediconnect/AppAddressAutocomplete';
 
 type Role = "PATIENT" | "DOCTOR";
 
@@ -113,9 +114,9 @@ export default function RegisterPage() {
 
       await authApi.register(payload);
 
-      toast.success("Account created successfully! Please log in.");
+      toast.success("Account created. Check your inbox to verify your email before logging in.");
 
-      router.replace("/login");
+      router.replace("/login?verification=pending");
     } catch (error) {
       toast.error(apiError(error));
     } finally {
@@ -207,7 +208,7 @@ export default function RegisterPage() {
                 </label>
 
                 <div className="sm:col-span-2">
-                  {field("Address", "address", "text", false)}
+                  <AppAddressAutocomplete label="Home address" placeholder="Start typing your address" value={form.address} onChange={(value) => set('address', value)} onAddressSelect={(address: AddressData) => set('address', address.address)} />
                 </div>
               </div>
             )}
@@ -225,7 +226,7 @@ export default function RegisterPage() {
                 )}
 
                 <div className="sm:col-span-2">
-                  {field("Clinic address", "clinicAddress", "text", false)}
+                  <AppAddressAutocomplete label="Clinic address" placeholder="Start typing your clinic address" value={form.clinicAddress} onChange={(value) => set('clinicAddress', value)} onAddressSelect={(address: AddressData) => set('clinicAddress', address.address)} />
                 </div>
 
                 <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">
