@@ -459,111 +459,12 @@ export const availabilityApi = {
       ) ?? []
     ).map(normalizeAvailability),
 
-  slots: async (
-    doctorId: string,
-    serviceId: string,
-    date: string,
-  ) => {
-    const [hours, blocks] = await Promise.all([
-      availabilityApi.byDoctor(doctorId),
-      blockedDatesApi.byDoctor(doctorId),
-    ]);
-
-    const day = new Date(
-      `${date}T00:00:00Z`,
-    ).getUTCDay();
-
-    const service = await servicesApi
-      .byDoctor(doctorId)
-      .then((items) =>
-        items.find((x) => x.id === serviceId),
-      );
-
-    if (!service) return [];
-
-    const slots: {
-      startsAt: string;
-      endsAt: string;
-      available: boolean;
-    }[] = [];
-
-    if (
-      blocks.some(
-        (b: any) =>
-          String(b.date).slice(0, 10) === date,
-      )
-    ) {
-      return slots;
-    }
-
-    const days = [
-      'SUNDAY',
-      'MONDAY',
-      'TUESDAY',
-      'WEDNESDAY',
-      'THURSDAY',
-      'FRIDAY',
-      'SATURDAY',
-    ];
-
-    for (
-      const item of hours.filter(
-        (h) =>
-          h.active &&
-          h.dayOfWeek === days[day],
-      )
-    ) {
-      if (!item.startTime || !item.endTime) {
-        continue;
-      }
-
-      const [sh, sm] = item.startTime
-        .split(':')
-        .map(Number);
-
-      const [eh, em] = item.endTime
-        .split(':')
-        .map(Number);
-
-      const start = new Date(
-        `${date}T00:00:00Z`,
-      );
-
-      start.setUTCHours(sh, sm, 0, 0);
-
-      const endLimit = new Date(
-        `${date}T00:00:00Z`,
-      );
-
-      endLimit.setUTCHours(eh, em, 0, 0);
-
-      while (
-        start.getTime() +
-        service.durationMinutes * 60000 <=
-        endLimit.getTime()
-      ) {
-        const end = new Date(
-          start.getTime() +
-          service.durationMinutes * 60000,
-        );
-
-        if (start > new Date()) {
-          slots.push({
-            startsAt: start.toISOString(),
-            endsAt: end.toISOString(),
-            available: true,
-          });
-        }
-
-        start.setUTCMinutes(
-          start.getUTCMinutes() +
-          service.durationMinutes,
-        );
-      }
-    }
-
-    return slots;
-  },
+  slots: async (doctorId: string, serviceId: string, date: string) =>
+    unwrap<{ startsAt: string; endsAt: string; available: boolean }[]>(
+      (await api.get('/availability/slots', {
+        params: { doctorId, serviceId, date },
+      })).data,
+    ) ?? [],
 
   create: async (payload: AnyRecord) =>
     api.post('/availability', {
@@ -623,6 +524,20 @@ export const appointmentsApi = {
             },
           )
         ).data,
+      ),
+    ),
+
+  reschedule: async (id: string, startsAt: string) =>
+    normalizeAppointment(
+      unwrap<AnyRecord>(
+        (await api.patch(`/appointments/${id}/reschedule`, { startsAt })).data,
+      ),
+    ),
+
+  complete: async (id: string) =>
+    normalizeAppointment(
+      unwrap<AnyRecord>(
+        (await api.patch(`/appointments/${id}/complete`)).data,
       ),
     ),
 };
