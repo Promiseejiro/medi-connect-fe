@@ -2,7 +2,7 @@
 
 Next.js customer application integrated with the MediConnect NestJS + MongoDB API.
 
-## API configuration
+## API configuratio
 
 Copy `.env.example` to `.env.local`
 
