@@ -9,7 +9,7 @@ Copy `.env.example` to `.env.local`
 ```env
 NEXT_PUBLIC_MEDICONNECT_A
 
-The API base URL must include `/api/v1`. Swagger is available at `http://localhost:3000/api-docs`.
+The API base URL must include `/api/v1`. Swagger is available at `http://localhost:3000/api-docs`
 
 ## Run locally
 
